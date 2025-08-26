@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Products List</title>
+  <script src="../sweetalert.js"></script>
+  <script src="../tailwind.js"></script>
+</head>
+<body class=" min-h-screen flex flex-col items-center p-10 text-gray-900">
+  <!-- Form Section -->
+  <form class="w-full max-w-xl bg-white rounded-3xl shadow-2xl p-10 mb-14">
+    <h2 class="text-3xl font-extrabold text-center text-orange-600 mb-8 tracking-widest">Product Manager</h2>
+
+    <div class="mb-6">
+      <label for="input_name" class="block mb-2 text-sm font-semibold text-gray-700">Product Name</label>
+      <input type="text" id="input_name" class="w-full p-3 border-2 border-orange-300 rounded-xl bg-orange-50 text-gray-800 placeholder-orange-300 focus:ring-4 focus:ring-orange-400" placeholder="Enter product name">
+    </div>
+
+    <div class="mb-6">
+      <label for="input_category" class="block mb-2 text-sm font-semibold text-gray-700">Category</label>
+      <select id="input_category" class="w-full p-3 border-2 border-orange-300 rounded-xl bg-orange-50 text-gray-800 focus:ring-4 focus:ring-orange-400">
+        <option value="drink">Drink</option>
+        <option value="food">Food</option>
+        <option value="water">Water</option>
+      </select>
+    </div>
+
+    <div class="mb-6">
+      <label for="input_price" class="block mb-2 text-sm font-semibold text-gray-700">Price ($)</label>
+      <input id="input_price" type="number" class="w-full p-3 border-2 border-orange-300 rounded-xl bg-orange-50 text-gray-800 placeholder-orange-300 focus:ring-4 focus:ring-orange-400" placeholder="Enter price">
+    </div>
+
+    <div class="mb-8">
+      <label for="profile_ur_url" class="block mb-2 text-sm font-semibold text-gray-700">Image URL</label>
+      <input id="profile_ur_url" class="w-full p-3 border-2 border-orange-300 rounded-xl bg-orange-50 text-gray-800 placeholder-orange-300 focus:ring-4 focus:ring-orange-400" placeholder="Paste image URL here">
+    </div>
+
+    <div class="flex justify-between">
+      <input type="reset" class="px-6 py-2 rounded-xl bg-red-500 hover:bg-red-400 text-white text-sm font-bold shadow-md cursor-pointer transition" value="Cancel">
+      <input type="button" id="btn_add" class="px-6 py-2 rounded-xl bg-green-500 hover:bg-green-400 text-white text-sm font-bold shadow-md cursor-pointer transition" value="Save">
+    </div>
+  </form>
+
+  <!-- Product List Section -->
+  <div class="w-full max-w-6xl bg-white rounded-3xl shadow-2xl p-10">
+    <h1 class="text-4xl font-extrabold text-center text-red-600 mb-10 uppercase tracking-widest">Product List</h1>
+    <div class="grid grid-cols-7 gap-4 text-sm font-bold text-white bg-gradient-to-r from-red-600 to-orange-600 rounded-t-2xl px-4 py-3">
+      <div>#</div>
+      <div>Name</div>
+      <div>Category</div>
+      <div>Price</div>
+      <div>Image</div>
+      <div class="col-span-2 text-center">Action</div>
+    </div>
+    <ul id="main_list" class="divide-y divide-gray-300"></ul>
+  </div>
+
+<script>
+  let btn_add = document.getElementById('btn_add')
+  let main_list = document.getElementById('main_list')
+  let input_name = document.getElementById('input_name')
+  let input_category = document.getElementById('input_category')
+  let input_price = document.getElementById('input_price')
+  let profile_ur_url = document.getElementById('profile_ur_url')
+  let product_array = getProductList()
+  let global_index = null
+  renderLi()
+
+  btn_add.addEventListener('click', function(){
+    let name = input_name.value
+    let category = input_category.value
+    let price = input_price.value
+    let profile = profile_ur_url.value
+
+    if(name.trim() == ''){
+      swal("Must Enter Name!", { icon: "warning" });
+      return
+    }
+    if(price.trim() == ''){
+      swal("Must Enter Price!", { icon: "warning" });
+      return
+    }
+    if(profile.trim() == ''){
+      swal("Must Enter URL!", { icon: "warning" });
+      return
+    }
+
+    if (global_index == null){ 
+      product_array.push({name,category,price,profile}) 
+      localStorage.setItem('product_array', JSON.stringify(product_array)) 
+    }else{ 
+      product_array[global_index] = {name,category,price,profile}
+      localStorage.setItem('product_array', JSON.stringify(product_array))
+      global_index = null
+      btn_add.value = "Save"
+    } 
+    renderLi()
+    input_name.value = ''
+    input_name.focus()
+    input_price.value = ''
+    profile_ur_url.value = '' 
+  })
+
+  function editValue(index){
+    let current_product = product_array[index]
+    global_index = index
+    input_name.value = current_product.name
+    input_category.value = current_product.category
+    input_price.value = current_product.price
+    profile_ur_url.value = current_product.profile
+    btn_add.value = 'Edit'
+  }
+
+  function deleteValue(index){
+    swal({
+      title: "Do you want to delete?",
+      text: "Once deleted, you will not be able to recover your data!",
+      icon: "warning",
+      buttons: true,
+      dangerMode: true,
+    })
+    .then((willDelete) => {
+      if (willDelete) {
+        swal("Deleted successfully!", { icon: "success" });
+        product_array.splice(index, 1), 
+        localStorage.setItem('product_array', JSON.stringify(product_array))
+        renderLi()
+      } else {
+        swal("Your data is safe!");
+      }
+    });
+  }
+
+  function renderLi(){
+    main_list.innerHTML = ''
+    let product_obj = getProductList()
+    product_array.forEach(function(item, index){
+      let new_li = document.createElement('li')
+      new_li.className = "grid grid-cols-7 gap-4 text-sm px-4 py-3 items-center hover:bg-orange-50 transition"
+      new_li.innerHTML =`
+        <div class="font-medium text-orange-600">${index + 1}.</div>
+        <div class="text-gray-800">${item.name}</div>
+        <div class="text-gray-800">${item.category}</div>
+        <div class="text-gray-800">${item.price}$</div>
+        <img src="${item.profile}" alt="" class="w-12 h-12 rounded-xl object-cover border border-orange-400">
+        <div class="col-span-2 flex gap-3 justify-center">
+          <button class="px-4 py-2 rounded-lg bg-green-500 hover:bg-green-400 text-white text-xs font-bold shadow" onclick="editValue(${index})" type="button">Edit</button>
+          <button class="px-4 py-2 rounded-lg bg-red-500 hover:bg-red-400 text-white text-xs font-bold shadow" onclick="deleteValue(${index})" type="button">Delete</button>
+        </div>
+      `
+      main_list.appendChild(new_li)
+    })
+  }
+
+  function getProductList(){
+    let product_storage = localStorage.getItem('product_array') ?? '[]'
+    return JSON.parse(product_storage)
+    renderLi()
+  }
+</script>
+</body>
+</html>
